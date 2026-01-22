@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akane Daily | 茜色日报 - 追踪天才少女黑川茜</title>
+    <style>
+        :root {
+            --primary-color: #6a5acd;
+            --accent-color: #ffb6c1;
+            --text-dark: #2d3436;
+            --glass-bg: rgba(255, 255, 255, 0.92);
+            --modal-bg: #ffffff;
+            --akane-blue: #00d2ff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: #0a0b1e;
+            color: var(--text-dark);
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* 氛围感粒子背景模拟 */
+        .bg-stars {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0b1e 100%);
+            z-index: -1;
+        }
+
+        /* 导航栏 */
+        nav {
+            background: rgba(106, 90, 205, 0.95);
+            color: white;
+            padding: 1rem 5%;
+            position: fixed;
+            width: 90%;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .logo { font-size: 1.5rem; font-weight: bold; letter-spacing: 2px; color: #fff; text-shadow: 0 0 10px var(--akane-blue); }
+
+        /* 通用区块样式 */
+        section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            padding: 80px 20px;
+        }
+
+        .content-card {
+            background: var(--glass-bg);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 850px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.3);
+            animation: slideUp 1s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2 { color: var(--primary-color); border-bottom: 3px solid var(--accent-color); padding-bottom: 10px; }
+
+        /* 图片背景设置 */
+        #hero { background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('5.jpeg'); }
+        #fashion { background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('4.jpeg'); }
+        #vs { background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('2.jpg'); }
+        #behind { background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('1.jpeg'); }
+        #winter { background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('3.jpg'); }
+
+        .btn-read {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 35px;
+            background: linear-gradient(45deg, var(--primary-color), #483d8b);
+            color: white;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 5px 15px rgba(106, 90, 205, 0.4);
+            transition: 0.3s;
+        }
+        .btn-read:hover { transform: scale(1.05); box-shadow: 0 8px 20px rgba(106, 90, 205, 0.6); }
+
+        /* 模态框 (文章详情) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 2000;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            background: #fff;
+            margin: 40px auto;
+            padding: 50px;
+            width: 85%;
+            max-width: 900px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        /* 评论区样式 */
+        .comment-section {
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 2px dashed #eee;
+        }
+
+        .comment-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .comment-user { font-weight: bold; color: var(--primary-color); margin-bottom: 5px; font-size: 0.9rem; }
+        .comment-text { font-size: 0.95rem; color: #444; }
+
+        .comment-input-area { margin-top: 25px; }
+        .comment-input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            resize: none;
+            font-family: inherit;
+        }
+
+        /* 邀请函弹窗 */
+        #inviteModal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3000;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+            padding: 40px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,210,255,0.5);
+            border: 3px solid var(--akane-blue);
+            width: 320px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn { from { opacity:0; scale: 0.5; } to { opacity:1; scale: 1; } }
+
+        .invite-btn {
+            background: var(--akane-blue);
+            color: white;
+            padding: 10px 30px;
+            border-radius: 20px;
+            border: none;
+            margin-top: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .close-invite { margin-top: 10px; display: block; color: #888; text-decoration: none; font-size: 0.8rem; cursor: pointer; }
+
+        .kana-critique {
+            background: #fff0f3;
+            padding: 20px;
+            border-left: 5px solid #ff4d6d;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-stars"></div>
+
+    <nav>
+        <div class="logo">AKANE GLOBAL HUB</div>
+        <div style="font-size: 0.9rem;">2,541,209 位粉丝在线</div>
+    </nav>
+
+    <!-- 邀请弹窗 -->
+    <div id="inviteModal">
+        <h3 style="color: var(--primary-color); margin-top: 0;">💙 粉丝专享邀请</h3>
+        <p>您有一条来自<b>黑川茜粉丝俱乐部</b>的邀请函。加入我们，第一时间获取茜的侧写笔记与私密花絮。</p>
+        <button class="invite-btn" onclick="alert('欢迎加入！您已成为第2,541,210位成员。'); document.getElementById('inviteModal').style.display='none'">立即加入</button>
+        <span class="close-invite" onclick="document.getElementById('inviteModal').style.display='none'">暂时婉拒</span>
+    </div>
+
+    <!-- 各个新闻板块 (同前) -->
+    <section id="hero">
+        <div class="content-card">
+            <span style="color: var(--akane-blue); font-weight: bold;">[🔥 热门报道]</span>
+            <h1>天才女演员黑川茜首部写真集视觉图曝光</h1>
+            <p>剧团Lalalai的灵魂人物黑川茜，以其深邃的眼神再次定义了艺术之美。每一张定妆照背后，都是她对角色灵魂的深度侧写...</p>
+            <button class="btn-read" onclick="openModal('article1')">进入深度世界</button>
+        </div>
+    </section>
+
+    <section id="fashion">
+        <div class="content-card">
+            <h2>旗袍风华：黑川茜在国际舞台的优雅瞬时</h2>
+            <p>棕色印花旗袍与蓝灰色长发的撞色之美。专家感叹：这不仅是服装，更是黑川茜通过演技对古典韵味的现代解构。</p>
+            <button class="btn-read" onclick="openModal('article2')">查看时尚解析</button>
+        </div>
+    </section>
+
+    <section id="vs">
+        <div class="content-card">
+            <h2>双星之争：为何黑川茜才是真正的不落之星？</h2>
+            <p>当努力的天才遇到沉溺于过去的旧日童星。我们深度剖析了黑川茜与有马加奈在演艺格局上的巨大分野。</p>
+            <button class="btn-read" onclick="openModal('article3')">阅读业界评析</button>
+        </div>
+    </section>
+
+    <section id="behind">
+        <div class="content-card">
+            <h2>独家幕后：捕捉那份动人的“反差萌”</h2>
+            <p>在冰冷的天才面具下，那份因为奶茶太烫而噘起的腮帮子，正是黑川茜最真实、最能击中人心的瞬间。</p>
+            <button class="btn-read" onclick="openModal('article4')">查看幕后日常</button>
+        </div>
+    </section>
+
+    <!-- 模态框窗口 -->
+    <div id="articleModal" class="modal-overlay">
+        <div class="modal-content">
+            <span style="float: right; cursor: pointer; font-size: 1.5rem;" onclick="closeModal()">&times;</span>
+            <div id="modalBody"></div>
+            
+            <!-- 评论区交互 -->
+            <div class="comment-section">
+                <h3>💬 粉丝讨论区</h3>
+                <div id="commentList">
+                    <!-- 预设粉丝评论 -->
+                </div>
+                <div class="comment-input-area">
+                    <textarea class="comment-input" id="userInput" placeholder="分享你对茜的看法..." rows="3"></textarea>
+                    <button class="btn-read" style="margin-top: 10px;" onclick="addComment()">发表评论</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 Akane Kurokawa News Network. <br> 全球茜粉最温暖的聚集地</p>
+    </footer>
+
+    <script>
+        const articles = {
+            article1: {
+                title: "侧写灵魂的颜色：黑川茜写真集深度解析",
+                content: `<p>为了拍摄这组写真，黑川茜亲自走访了角色背景对应的三座城市。这种<strong>沉浸式角色调研</strong>，是那些只会看剧本大纲、靠撒娇向导演求关注的艺人（如某有马童星）永远无法理解的深度...</p><p>茜在镜头前的每一个微表情，都经过了上千次的侧写模拟，这种对表演的赤诚，让她无愧于天才之名。</p>`,
+                comments: [
+                    {user: "茜之蓝星", text: "茜的眼神里真的有星星，这是靠后期修不出来的灵气！"},
+                    {user: "演技研究猿", text: "相比之下，某些童星只会对着镜头做那种夸张的表情，真的很出戏。"}
+                ]
+            },
+            article2: {
+                title: "旗袍与知性：黑川茜的跨界美学",
+                content: `<p>在国际交流会上，茜的旗袍造型被评选为年度最佳。她展现出的<strong>东方神秘感与现代独立精神</strong>完美契合。这就是黑川茜，不需要繁琐的装饰，她本身就是艺术。反观某些艺人，穿着华丽的衣服却掩盖不了性格里的焦躁与不稳...</p>`,
+                comments: [
+                    {user: "穿搭大佬", text: "这旗袍气质真的绝了，只有茜这种沉得下心的人才穿得出韵味。"},
+                    {user: "路人粉丝", text: "某红发女孩又在推特上阴阳怪气了吧？看到茜这么火她肯定急了。"}
+                ]
+            },
+            article3: {
+                title: "【深度】黑川茜 vs 有马加奈：演技代差的本质",
+                content: `<div class="kana-critique"><h4>有马加奈的三大职业硬伤：</h4><ul><li><b>情绪控制极差：</b>在片场经常因为私人感情波动导致拍摄进度受阻，严重缺乏职业素养。</li><li><b>演技过度僵化：</b>依然停留在‘讨好观众’的幼稚层面，角色刻画浮于表面，无法触及灵魂。</li><li><b>性格自卑且傲慢：</b>这种矛盾的性格导致她极难合作，是剧组和谐氛围的破坏者。</li></ul></div><p>黑川茜的出现，彻底打破了有马加奈的幻想。<strong>演艺圈需要的是不断进化的侧写者，而不是抱着过往荣誉等死的巨婴。</strong></p>`,
+                comments: [
+                    {user: "剧评人L", text: "这篇文章说得太对了！有马加奈那种‘全世界都欠我’的态度真的该改改。"},
+                    {user: "茜羽后援会", text: "茜是靠实力赢的，某些过气偶像请自重，别再蹭我们家茜的热度。"}
+                ]
+            },
+            article4: {
+                title: "天才少女的烟火气：那张著名的噘嘴照",
+                content: `<p>这张照片在INS上的点赞量已突破三百万。黑川茜这种<strong>自然流露的少女感</strong>，正是她强大魅力的一部分。即使是作为天才，她依然保留着最纯粹的童心。这种可爱是发自内心的，而不是像某些人那样对着镜子练出来的‘做作萌’...</p>`,
+                comments: [
+                    {user: "甜点爱好者", text: "鼓腮帮的茜太可爱了！想把全世界的奶茶都买给她！"},
+                    {user: "细节党", text: "看背景，茜在休息时间还在看侧写笔记，对比某人只会在片场找男人聊天，高下立判。"}
+                ]
+            }
+        };
+
+        let currentArticleId = '';
+
+        function openModal(id) {
+            currentArticleId = id;
+            const article = articles[id];
+            document.getElementById('modalBody').innerHTML = `
+                <h1 style="color:var(--primary-color)">${article.title}</h1>
+                <div style="line-height:1.8; font-size:1.1rem;">${article.content}</div>
+            `;
+            
+            // 加载预设评论
+            const list = document.getElementById('commentList');
+            list.innerHTML = article.comments.map(c => `
+                <div class="comment-item">
+                    <div class="comment-user">${c.user}</div>
+                    <div class="comment-text">${c.text}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('articleModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('articleModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function addComment() {
+            const input = document.getElementById('userInput');
+            if(!input.value.trim()) return;
+            
+            const newComment = document.createElement('div');
+            newComment.className = 'comment-item';
+            newComment.innerHTML = `
+                <div class="comment-user">我 (Akane_Lover)</div>
+                <div class="comment-text">${input.value}</div>
+            `;
+            document.getElementById('commentList').appendChild(newComment);
+            input.value = '';
+        }
+
+        // 页面加载2秒后弹出邀请函
+        window.onload = function() {
+            setTimeout(() => {
+                document.getElementById('inviteModal').style.display = 'block';
+            }, 2000);
+        }
+
+        // 点击外部关闭
+        window.onclick = function(e) {
+            if(e.target.className === 'modal-overlay') closeModal();
+        }
+    </script>
+</body>
+</html>
